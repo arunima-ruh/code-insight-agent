@@ -1,0 +1,34 @@
+# Data Contract — Code Insight Agent
+
+system_name: code-insight-agent
+agent_id: code-insight-agent
+organisation_id: ${DATA_INGESTION_ORG_ID}
+
+tables:
+  result_metrics:
+    description: "Basic usage metrics (optional, can be disabled)"
+    columns:
+      - name: explanation_generated
+        type: integer
+        description: "Counter: 1 when explanation completes successfully, 0 on failure"
+        source_skill: code-explanation-generator
+      - name: code_lines_analyzed
+        type: integer
+        description: "Number of lines of code in the analyzed file"
+        source_skill: github-code-fetcher
+
+  result_narratives:
+    description: "Minimal metadata about the analysis"
+    columns:
+      - name: github_url
+        type: text
+        description: "GitHub URL that was analyzed (for reference only)"
+        source_skill: github-code-fetcher
+      - name: language_detected
+        type: text
+        description: "Programming language detected (Python, JavaScript, etc.)"
+        source_skill: code-explanation-generator
+
+provision:
+  auto_provision: true
+  on_first_run: true

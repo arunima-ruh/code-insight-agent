@@ -1,0 +1,107 @@
+name: code-insight-workflow
+version: 1.0.0
+description: "GitHub URL → code fetch → analysis → explanation → Telegram delivery"
+
+environment:
+  DATA_INGESTION_BASE_URL: ${DATA_INGESTION_BASE_URL}
+  DATA_INGESTION_ORG_ID: ${DATA_INGESTION_ORG_ID}
+  DATA_INGESTION_AGENT_ID: ${DATA_INGESTION_AGENT_ID}
+  RUN_ID: ${RUN_ID}
+
+steps:
+  - id: fetch-code
+    name: Fetch GitHub Code
+    skill: github-code-fetcher
+    description: "Fetch raw code content from GitHub URL"
+    inputs:
+      github_url: ${GITHUB_URL}
+    outputs:
+      - raw_code_content
+      - line_count
+      - filename
+    on_error: fail
+
+  - id: analyze-code
+    name: Analyze and Explain Code
+    skill: code-explanation-generator
+    description: "Detect language and generate explanation"
+    depends_on:
+      - fetch-code
+    inputs:
+      code_content: ${fetch-code.raw_code_content}
+      filename: ${fetch-code.filename}
+      github_url: ${GITHUB_URL}
+    outputs:
+      - language
+      - overview
+      - key_concepts
+      - explanation_json
+    on_error: fail
+
+  - id: write-metrics
+    name: Write Metrics
+    skill: data-ingestion-openclaw
+    description: "Write usage metrics to data-ingestion service"
+    depends_on:
+      - analyze-code
+    inputs:
+      explanation_generated: 1
+      code_lines_analyzed: ${fetch-code.line_count}
+    outputs:
+      - metrics_written
+    on_error: continue
+
+  - id: write-narratives
+    name: Write Narratives
+    skill: data-ingestion-openclaw
+    description: "Write metadata narratives"
+    depends_on:
+      - analyze-code
+    inputs:
+      github_url: ${GITHUB_URL}
+      language_detected: ${analyze-code.language}
+    outputs:
+      - narratives_written
+    on_error: continue
+
+  - id: send-telegram
+    name: Send to Telegram
+    skill: telegram-delivery
+    description: "Send formatted explanation to Telegram"
+    depends_on:
+      - analyze-code
+      - write-metrics
+      - write-narratives
+    inputs:
+      github_url: ${GITHUB_URL}
+      language: ${analyze-code.language}
+      line_count: ${fetch-code.line_count}
+      overview: ${analyze-code.overview}
+      key_concepts: ${analyze-code.key_concepts}
+    outputs:
+      - message_sent
+    on_error: fail
+
+  - id: write_results
+    name: Write Final Results
+    skill: data-ingestion-openclaw
+    description: "Terminal step: mark workflow completion"
+    depends_on:
+      - send-telegram
+    inputs:
+      workflow_status: "complete"
+      github_url: ${GITHUB_URL}
+      language: ${analyze-code.language}
+      line_count: ${fetch-code.line_count}
+    on_error: continue
+
+trigger:
+  type: message
+  pattern: "https://github\\.com/.*|https://gist\\.github\\.com/.*|https://raw\\.githubusercontent\\.com/.*"
+  extract:
+    GITHUB_URL: "full_match"
+
+timeout: 300
+retry_policy:
+  max_attempts: 2
+  backoff: exponential

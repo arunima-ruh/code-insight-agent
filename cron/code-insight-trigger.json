@@ -1,0 +1,21 @@
+{
+  "name": "Code Insight Trigger",
+  "description": "Optional scheduled trigger for code insight requests (manual trigger by default)",
+  "enabled": false,
+  "schedule": {
+    "kind": "cron",
+    "expr": "0 * * * *",
+    "tz": "UTC"
+  },
+  "sessionTarget": "isolated",
+  "payload": {
+    "kind": "agentTurn",
+    "message": "Check for pending code insight requests",
+    "timeoutSeconds": 300
+  },
+  "metadata": {
+    "agent_id": "code-insight-agent",
+    "workflow": "main",
+    "note": "This is primarily an on-demand agent. Enable cron only if implementing a queue system."
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "agent": {
+    "id": "code-insight-agent",
+    "name": "Code Insight Agent",
+    "avatar": "💡",
+    "description": "On-demand code explainer: GitHub URL → high-level overview + key concepts → Telegram",
+    "version": "1.0.0",
+    "runtime": "openclaw",
+    "tone": "Clear and educational",
+    "domain": "Software Development"
+  },
+  "skills": {
+    "directory": "skills",
+    "auto_discover": true
+  },
+  "workflows": {
+    "directory": "workflows",
+    "engine": "lobster"
+  },
+  "workspace": {
+    "directory": "workspace"
+  },
+  "data": {
+    "ingestion_service": {
+      "base_url": "${DATA_INGESTION_BASE_URL}",
+      "org_id": "${DATA_INGESTION_ORG_ID}",
+      "agent_id": "${DATA_INGESTION_AGENT_ID}"
+    }
+  },
+  "triggers": {
+    "on_message": {
+      "pattern": "https://github\\.com/.*|https://gist\\.github\\.com/.*|https://raw\\.githubusercontent\\.com/.*",
+      "action": "start_workflow",
+      "workflow": "main"
+    }
+  }
+}
